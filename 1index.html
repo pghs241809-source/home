@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 도구 활용 학생 데이터 분석 대시보드</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=Space+Grotesk:wght@400;500;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f1117;
+    --bg2: #161920;
+    --bg3: #1e2230;
+    --bg4: #252a3a;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text1: #f0f2ff;
+    --text2: #9499b0;
+    --text3: #636880;
+    --accent: #6c8cff;
+    --accent2: #4af0c0;
+    --accent3: #ff6b8a;
+    --accent4: #ffc857;
+    --accent5: #b57bee;
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: var(--text1);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  .header {
+    background: linear-gradient(135deg, #0f1117 0%, #1a1f35 50%, #0f1117 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 2.5rem 2rem 2rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .header::before {
+    content: '';
+    position: absolute;
+    top: -60px; left: -60px;
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(108,140,255,0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .header::after {
+    content: '';
+    position: absolute;
+    bottom: -80px; right: 10%;
+    width: 250px; height: 250px;
+    background: radial-gradient(circle, rgba(74,240,192,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .header-inner {
+    max-width: 1400px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 1;
+  }
+
+  .header-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(108,140,255,0.12);
+    border: 1px solid rgba(108,140,255,0.3);
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 100px;
+    margin-bottom: 1rem;
+  }
+
+  .header-badge::before {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  h1 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: clamp(1.6rem, 3vw, 2.4rem);
+    font-weight: 600;
+    color: var(--text1);
+    margin-bottom: 0.5rem;
+    line-height: 1.2;
+  }
+
+  .header-sub {
+    font-size: 14px;
+    color: var(--text2);
+    margin-bottom: 1.5rem;
+  }
+
+  .stats-row {
+    display: flex;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+  }
+
+  .stat-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 6px 16px;
+    font-size: 13px;
+  }
+
+  .stat-pill .val {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600;
+    color: var(--text1);
+  }
+
+  .stat-pill .lbl {
+    color: var(--text2);
+  }
+
+  .main {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 2rem;
+  }
+
+  .section-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text3);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+    margin-top: 2.5rem;
+  }
+
+  .section-title:first-child { margin-top: 0; }
+
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .metric-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+
+  .metric-card:hover {
+    border-color: var(--border2);
+    transform: translateY(-2px);
+  }
+
+  .metric-card .accent-line {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+
+  .metric-card .card-label {
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  .metric-card .card-value {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--text1);
+    line-height: 1;
+    margin-bottom: 0.25rem;
+  }
+
+  .metric-card .card-sub {
+    font-size: 12px;
+    color: var(--text2);
+  }
+
+  .charts-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .charts-grid.triple {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .charts-grid.wide {
+    grid-template-columns: 2fr 1fr;
+  }
+
+  @media (max-width: 900px) {
+    .charts-grid, .charts-grid.triple, .charts-grid.wide {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .chart-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    transition: border-color 0.2s;
+  }
+
+  .chart-card:hover { border-color: var(--border2); }
+
+  .chart-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+  }
+
+  .chart-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text1);
+    margin-bottom: 2px;
+  }
+
+  .chart-subtitle {
+    font-size: 11px;
+    color: var(--text3);
+  }
+
+  .chart-badge {
+    font-size: 10px;
+    font-weight: 500;
+    padding: 3px 8px;
+    border-radius: 100px;
+    white-space: nowrap;
+  }
+
+  .badge-blue { background: rgba(108,140,255,0.15); color: #8aa5ff; border: 1px solid rgba(108,140,255,0.2); }
+  .badge-teal { background: rgba(74,240,192,0.12); color: #4af0c0; border: 1px solid rgba(74,240,192,0.2); }
+  .badge-pink { background: rgba(255,107,138,0.12); color: #ff6b8a; border: 1px solid rgba(255,107,138,0.2); }
+  .badge-amber { background: rgba(255,200,87,0.12); color: #ffc857; border: 1px solid rgba(255,200,87,0.2); }
+
+  .chart-wrap {
+    position: relative;
+    width: 100%;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text2);
+  }
+
+  .legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .tab-group {
+    display: flex;
+    gap: 4px;
+    background: var(--bg3);
+    border-radius: var(--radius-sm);
+    padding: 3px;
+    margin-bottom: 1rem;
+    border: 1px solid var(--border);
+  }
+
+  .tab-btn {
+    flex: 1;
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text3);
+    background: transparent;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+
+  .tab-btn.active {
+    background: var(--bg4);
+    color: var(--text1);
+    border: 1px solid var(--border2);
+  }
+
+  .insight-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .insight-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+  }
+
+  .insight-icon {
+    width: 36px; height: 36px;
+    border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    margin-bottom: 0.75rem;
+  }
+
+  .insight-heading {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text1);
+    margin-bottom: 0.4rem;
+  }
+
+  .insight-body {
+    font-size: 12px;
+    color: var(--text2);
+    line-height: 1.6;
+  }
+
+  .rank-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .rank-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+  }
+
+  .rank-num {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text3);
+    width: 18px;
+    flex-shrink: 0;
+  }
+
+  .rank-bar-wrap {
+    flex: 1;
+    height: 6px;
+    background: var(--bg3);
+    border-radius: 100px;
+    overflow: hidden;
+  }
+
+  .rank-bar {
+    height: 100%;
+    border-radius: 100px;
+    transition: width 1s ease;
+  }
+
+  .rank-label {
+    color: var(--text2);
+    white-space: nowrap;
+    min-width: 80px;
+  }
+
+  .rank-value {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 500;
+    color: var(--text1);
+    white-space: nowrap;
+    min-width: 40px;
+    text-align: right;
+    font-size: 12px;
+  }
+
+  .filter-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .filter-btn {
+    padding: 5px 14px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text2);
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+
+  .filter-btn.active, .filter-btn:hover {
+    background: rgba(108,140,255,0.15);
+    color: #8aa5ff;
+    border-color: rgba(108,140,255,0.3);
+  }
+
+  .footer {
+    border-top: 1px solid var(--border);
+    padding: 1.5rem 2rem;
+    text-align: center;
+    font-size: 11px;
+    color: var(--text3);
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  .sparkline-wrap {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 40px;
+    margin-top: 8px;
+  }
+
+  .spark-bar {
+    flex: 1;
+    border-radius: 3px 3px 0 0;
+    transition: height 0.8s ease;
+  }
+
+  .full-chart-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <div class="header-badge">AI × Education Analytics</div>
+    <h1>학생 AI 도구 활용 분석 대시보드</h1>
+    <p class="header-sub">1,500명 학생 대상 AI 사용 패턴, 학업 성과, 직업 자신감 데이터 분석</p>
+    <div class="stats-row">
+      <div class="stat-pill"><span class="val">1,500</span><span class="lbl">총 학생 수</span></div>
+      <div class="stat-pill"><span class="val">6</span><span class="lbl">전공 분야</span></div>
+      <div class="stat-pill"><span class="val">5</span><span class="lbl">AI 도구</span></div>
+      <div class="stat-pill"><span class="val">+0.088</span><span class="lbl">평균 GPA 상승</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- Metric Cards -->
+  <p class="section-title">핵심 지표</p>
+  <div class="cards-grid">
+    <div class="metric-card">
+      <div class="accent-line" style="background: linear-gradient(90deg, #6c8cff, #4af0c0);"></div>
+      <div class="card-label">평균 기준 GPA</div>
+      <div class="card-value">3.26</div>
+      <div class="card-sub">AI 도입 전 평균</div>
+    </div>
+    <div class="metric-card">
+      <div class="accent-line" style="background: linear-gradient(90deg, #4af0c0, #6c8cff);"></div>
+      <div class="card-label">평균 AI 후 GPA</div>
+      <div class="card-value">3.34</div>
+      <div class="card-sub">AI 도입 후 평균</div>
+    </div>
+    <div class="metric-card">
+      <div class="accent-line" style="background: linear-gradient(90deg, #ffc857, #ff6b8a);"></div>
+      <div class="card-label">평균 GPA 향상</div>
+      <div class="card-value">+0.088</div>
+      <div class="card-sub">최고: SW공학 +0.102</div>
+    </div>
+    <div class="metric-card">
+      <div class="accent-line" style="background: linear-gradient(90deg, #b57bee, #6c8cff);"></div>
+      <div class="card-label">직업 자신감 평균</div>
+      <div class="card-value">5.42</div>
+      <div class="card-sub">10점 만점 기준</div>
+    </div>
+    <div class="metric-card">
+      <div class="accent-line" style="background: linear-gradient(90deg, #ff6b8a, #ffc857);"></div>
+      <div class="card-label">주간 절약 시간</div>
+      <div class="card-value">8.5h</div>
+      <div class="card-sub">평균 주당 절약 시간</div>
+    </div>
+  </div>
+
+  <!-- Row 1: GPA by Major + AI Tool Diff -->
+  <p class="section-title">전공별 분석</p>
+  <div class="charts-grid wide">
+
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">전공별 GPA 변화 (Before vs After AI)</div>
+          <div class="chart-subtitle">AI 도입 전후 GPA 비교</div>
+        </div>
+        <span class="chart-badge badge-blue">전공 비교</span>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#6c8cff;"></div> AI 도입 전</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#4af0c0;"></div> AI 도입 후</div>
+      </div>
+      <div class="chart-wrap" style="height:260px;">
+        <canvas id="gpaCompareChart" role="img" aria-label="전공별 AI 도입 전후 GPA 비교 그룹 막대 차트">전공별 GPA 변화를 보여주는 그룹 막대 차트</canvas>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">전공별 직업 자신감</div>
+          <div class="chart-subtitle">Career Confidence Score (10점 만점)</div>
+        </div>
+        <span class="chart-badge badge-teal">자신감</span>
+      </div>
+      <div class="chart-wrap" style="height:300px;">
+        <canvas id="confidenceChart" role="img" aria-label="전공별 직업 자신감 점수 수평 막대 차트">전공별 직업 자신감 수평 막대 차트</canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 2: AI Tool Analysis -->
+  <p class="section-title">AI 도구 분석</p>
+  <div class="charts-grid triple">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">AI 도구별 GPA 향상</div>
+          <div class="chart-subtitle">도구별 평균 GPA 변화량</div>
+        </div>
+        <span class="chart-badge badge-pink">도구 효과</span>
+      </div>
+      <div class="chart-wrap" style="height:220px;">
+        <canvas id="toolDiffChart" role="img" aria-label="AI 도구별 GPA 향상도 막대 차트">도구별 GPA 변화 차트</canvas>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">AI 도구별 주간 절약 시간</div>
+          <div class="chart-subtitle">평균 Time Saved (hours/week)</div>
+        </div>
+        <span class="chart-badge badge-amber">효율성</span>
+      </div>
+      <div class="chart-wrap" style="height:220px;">
+        <canvas id="timeSavedChart" role="img" aria-label="AI 도구별 주간 절약 시간 차트">절약 시간 차트</canvas>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">주요 사용 목적</div>
+          <div class="chart-subtitle">AI 활용 케이스 분포</div>
+        </div>
+        <span class="chart-badge badge-blue">사용 패턴</span>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#6c8cff;"></div> 시험 준비</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#4af0c0;"></div> 문헌 검토</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#ffc857;"></div> 에세이</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#ff6b8a;"></div> 브레인스토밍</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#b57bee;"></div> 코딩</div>
+      </div>
+      <div class="chart-wrap" style="height:180px;">
+        <canvas id="usagePieChart" role="img" aria-label="AI 주요 사용 목적 도넛 차트">사용 목적 도넛 차트</canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 3: Frequency line + Ethics -->
+  <p class="section-title">사용 패턴 & 윤리 인식</p>
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">일일 AI 사용 빈도와 GPA 변화량</div>
+          <div class="chart-subtitle">사용 빈도(회/일)에 따른 평균 GPA 향상</div>
+        </div>
+        <span class="chart-badge badge-teal">빈도 분석</span>
+      </div>
+      <div class="chart-wrap" style="height:250px;">
+        <canvas id="freqLineChart" role="img" aria-label="일일 AI 사용 빈도별 GPA 변화량 꺾은선 차트">빈도-GPA 꺾은선 차트</canvas>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">AI 윤리 인식 분포</div>
+          <div class="chart-subtitle">학생들의 윤리적 우려 수준</div>
+        </div>
+        <span class="chart-badge badge-pink">윤리 인식</span>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#4af0c0;"></div> 낮음 (Low)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#ffc857;"></div> 중간 (Medium)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#ff6b8a;"></div> 높음 (High)</div>
+      </div>
+      <div class="chart-wrap" style="height:240px;">
+        <canvas id="ethicsChart" role="img" aria-label="AI 윤리 인식 분포 도넛 차트">윤리 인식 도넛 차트</canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 4: Rankings & Insights -->
+  <p class="section-title">인사이트 & 랭킹</p>
+  <div class="charts-grid wide">
+
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">전공별 GPA 향상 랭킹</div>
+          <div class="chart-subtitle">AI 도입 후 평균 GPA 변화량</div>
+        </div>
+        <span class="chart-badge badge-blue">랭킹</span>
+      </div>
+      <ul class="rank-list" id="majorRankList"></ul>
+    </div>
+
+    <div class="insight-grid" style="grid-template-columns: 1fr; margin-bottom: 0;">
+      <div class="insight-card">
+        <div class="insight-icon" style="background: rgba(108,140,255,0.15);">📈</div>
+        <div class="insight-heading">SW공학 전공이 가장 큰 GPA 향상</div>
+        <div class="insight-body">소프트웨어 공학 전공생이 +0.102로 가장 높은 GPA 향상을 기록. 코딩 디버깅 및 개발 보조 도구 활용이 주효한 것으로 분석됩니다.</div>
+      </div>
+      <div class="insight-card">
+        <div class="insight-icon" style="background: rgba(74,240,192,0.15);">⏱️</div>
+        <div class="insight-heading">Perplexity 사용자, 주당 8.8시간 절약</div>
+        <div class="insight-body">Perplexity 사용 학생들이 주당 평균 8.85시간을 절약하며 가장 높은 시간 효율성을 보였습니다. 검색·리서치 활용에 강점을 가진 것으로 분석됩니다.</div>
+      </div>
+      <div class="insight-card">
+        <div class="insight-icon" style="background: rgba(255,200,87,0.15);">🧠</div>
+        <div class="insight-heading">시험 준비가 가장 많은 사용 목적</div>
+        <div class="insight-body">전체 학생 중 341명(22.7%)이 시험 준비를 AI의 주 사용 목적으로 꼽아 1위를 기록. 그 뒤를 문헌 검토(308명)와 에세이 작성(301명)이 잇습니다.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Additional: Scatter-style freq analysis -->
+  <p class="section-title">추가 분석 — 전공별 평균 연령</p>
+  <div class="full-chart-card">
+    <div class="chart-header">
+      <div>
+        <div class="chart-title">전공별 평균 연령 분포</div>
+        <div class="chart-subtitle">Major별 학생 평균 나이</div>
+      </div>
+      <span class="chart-badge badge-amber">연령 분포</span>
+    </div>
+    <div class="chart-wrap" style="height:180px;">
+      <canvas id="ageChart" role="img" aria-label="전공별 평균 연령 막대 차트">전공별 연령 차트</canvas>
+    </div>
+  </div>
+
+</div>
+
+<div class="footer">
+  데이터 출처: AI 도구 활용 학생 설문 데이터 (n=1,500) &nbsp;·&nbsp; 대시보드 생성: Claude AI
+</div>
+
+<script>
+const C = {
+  blue: '#6c8cff',
+  teal: '#4af0c0',
+  pink: '#ff6b8a',
+  amber: '#ffc857',
+  purple: '#b57bee',
+  gray: '#636880',
+  bg3: '#1e2230',
+  text2: '#9499b0',
+};
+
+const defaultOptions = (title='') => ({
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: {
+    legend: { display: false },
+    tooltip: {
+      backgroundColor: '#1e2230',
+      borderColor: 'rgba(255,255,255,0.1)',
+      borderWidth: 1,
+      titleColor: '#f0f2ff',
+      bodyColor: '#9499b0',
+      padding: 10,
+    }
+  },
+  scales: {
+    x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#636880', font: { size: 11 } }, border: { color: 'rgba(255,255,255,0.06)' } },
+    y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#636880', font: { size: 11 } }, border: { color: 'rgba(255,255,255,0.06)' } }
+  }
+});
+
+// 1. GPA Compare Chart (Grouped Bar)
+const majors = ['Biology', 'Business Adm', 'Data Science', 'Fine Arts', 'Modern History', 'SW Engineering'];
+const gpaBaseline = [3.307, 3.238, 3.246, 3.230, 3.293, 3.230];
+const gpaPost = [3.401, 3.329, 3.330, 3.306, 3.374, 3.332];
+
+new Chart(document.getElementById('gpaCompareChart'), {
+  type: 'bar',
+  data: {
+    labels: majors,
+    datasets: [
+      { label: 'AI 도입 전', data: gpaBaseline, backgroundColor: 'rgba(108,140,255,0.6)', borderRadius: 5, borderSkipped: false },
+      { label: 'AI 도입 후', data: gpaPost, backgroundColor: 'rgba(74,240,192,0.6)', borderRadius: 5, borderSkipped: false },
+    ]
+  },
+  options: {
+    ...defaultOptions(),
+    scales: {
+      x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#636880', font: { size: 10 }, maxRotation: 30 }, border: { color: 'rgba(255,255,255,0.06)' } },
+      y: { min: 3.1, max: 3.5, grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#636880', font: { size: 11 }, callback: v => v.toFixed(2) }, border: { color: 'rgba(255,255,255,0.06)' } }
+    }
+  }
+});
+
+// 2. Confidence Horizontal Bar
+const confidenceData = { Biology: 5.14, 'Business Adm': 5.68, 'Data Science': 5.67, 'Fine Arts': 5.62, 'Modern History': 5.05, 'SW Engineering': 5.29 };
+const confColors = [C.teal, C.blue, C.purple, C.pink, C.amber, C.blue];
+
+new Chart(document.getElementById('confidenceChart'), {
+  type: 'bar',
+  data: {
+    labels: Object.keys(confidenceData),
+    datasets: [{
+      data: Object.values(confidenceData),
+      backgroundColor: confColors.map(c => c + 'aa'),
+      borderRadius: 5, borderSkipped: false,
+    }]
+  },
+  options: {
+    ...defaultOptions(),
+    indexAxis: 'y',
+    scales: {
+      x: { min: 4.5, max: 6, grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#636880', font: { size: 11 } }, border: { color: 'rgba(255,255,255,0.06)' } },
+      y: { grid: { display: false }, ticks: { color: '#9499b0', font: { size: 11 } }, border: { color: 'rgba(255,255,255,0.06)' } }
+    }
+  }
+});
+
+// 3. Tool Diff Bar
+const tools = ['ChatGPT-4o', 'Claude 3.5', 'Gemini Pro', 'GitHub Copilot', 'Perplexity'];
+const toolDiff = [0.0941, 0.0802, 0.0817, 0.0908, 0.0920];
+const toolColors = [C.blue, C.purple, C.amber, C.teal, C.pink];
+
+new Chart(document.getElementById('toolDiffChart'), {
+  type: 'bar',
+  data: {
+    labels: tools,
+    datasets: [{ data: toolDiff, backgroundColor: toolColors.map(c => c + 'cc'), borderRadius: 6, borderSkipped: false }]
+  },
+  options: {
+    ...defaultOptions(),
+    scales: {
+      x: { grid: { display: false }, ticks: { color: '#636880', font: { size: 9 }, maxRotation: 30 }, border: { color: 'rgba(255,255,255,0.06)' } },
+      y: { min: 0.07, max: 0.10, grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#636880', font: { size: 10 }, callback: v => '+' + v.toFixed(3) }, border: { color: 'rgba(255,255,255,0.06)' } }
+    }
+  }
+});
+
+// 4. Time Saved Bar
+const timeSaved = [8.33, 8.28, 8.64, 8.44, 8.85];
+new Chart(document.getElementById('timeSavedChart'), {
+  type: 'bar',
+  data: {
+    labels: tools,
+    datasets: [{ data: timeSaved, backgroundColor: toolColors.map(c => c + 'aa'), borderRadius: 6, borderSkipped: false }]
+  },
+  options: {
+    ...defaultOptions(),
+    scales: {
+      x: { grid: { display: false }, ticks: { color: '#636880', font: { size: 9 }, maxRotation: 30 }, border: { color: 'rgba(255,255,255,0.06)' } },
+      y: { min: 8.0, max: 9.2, grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#636880', font: { size: 10 }, callback: v => v.toFixed(1) + 'h' }, border: { color: 'rgba(255,255,255,0.06)' } }
+    }
+  }
+});
+
+// 5. Usage Pie
+new Chart(document.getElementById('usagePieChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['시험 준비', '문헌 검토', '에세이 작성', '브레인스토밍', '코드 디버깅'],
+    datasets: [{ data: [341, 308, 301, 286, 264], backgroundColor: [C.blue + 'dd', C.teal + 'dd', C.amber + 'dd', C.pink + 'dd', C.purple + 'dd'], borderWidth: 2, borderColor: '#161920' }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, cutout: '65%',
+    plugins: { legend: { display: false }, tooltip: { backgroundColor: '#1e2230', titleColor: '#f0f2ff', bodyColor: '#9499b0', padding: 10, borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1 } }
+  }
+});
+
+// 6. Frequency Line
+const freqData = { 1: 0.0682, 2: 0.0857, 3: 0.1009, 4: 0.0883, 5: 0.0893, 6: 0.0694, 7: 0.1046, 8: 0.0855, 9: 0.1012, 10: 0.0875 };
+
+new Chart(document.getElementById('freqLineChart'), {
+  type: 'line',
+  data: {
+    labels: Object.keys(freqData),
+    datasets: [{
+      data: Object.values(freqData),
+      borderColor: C.teal,
+      backgroundColor: C.teal + '20',
+      fill: true,
+      tension: 0.4,
+      pointBackgroundColor: C.teal,
+      pointBorderColor: '#161920',
+      pointBorderWidth: 2,
+      pointRadius: 5,
+      pointHoverRadius: 7,
+    }]
+  },
+  options: {
+    ...defaultOptions(),
+    scales: {
+      x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#636880', font: { size: 11 } }, title: { display: true, text: '일일 사용 빈도 (회)', color: '#636880', font: { size: 10 } }, border: { color: 'rgba(255,255,255,0.06)' } },
+      y: { min: 0.06, max: 0.115, grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#636880', font: { size: 10 }, callback: v => '+' + v.toFixed(3) }, border: { color: 'rgba(255,255,255,0.06)' } }
+    }
+  }
+});
+
+// 7. Ethics Donut
+new Chart(document.getElementById('ethicsChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['낮음 (Low)', '중간 (Medium)', '높음 (High)'],
+    datasets: [{ data: [523, 481, 496], backgroundColor: [C.teal + 'dd', C.amber + 'dd', C.pink + 'dd'], borderWidth: 2, borderColor: '#161920' }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, cutout: '60%',
+    plugins: {
+      legend: { display: true, position: 'bottom', labels: { color: '#9499b0', font: { size: 11 }, padding: 16, boxWidth: 10, boxHeight: 10 } },
+      tooltip: { backgroundColor: '#1e2230', titleColor: '#f0f2ff', bodyColor: '#9499b0', padding: 10, borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1 }
+    }
+  }
+});
+
+// 8. Age Chart
+const ageData = { Biology: 21.65, 'Business Adm': 21.66, 'Data Science': 21.52, 'Fine Arts': 21.40, 'Modern History': 21.34, 'SW Engineering': 21.37 };
+new Chart(document.getElementById('ageChart'), {
+  type: 'bar',
+  data: {
+    labels: Object.keys(ageData),
+    datasets: [{ data: Object.values(ageData), backgroundColor: toolColors.map(c => c + 'aa'), borderRadius: 6, borderSkipped: false }]
+  },
+  options: {
+    ...defaultOptions(),
+    scales: {
+      x: { grid: { display: false }, ticks: { color: '#636880', font: { size: 11 } }, border: { color: 'rgba(255,255,255,0.06)' } },
+      y: { min: 21.0, max: 22.0, grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#636880', font: { size: 10 }, callback: v => v.toFixed(1) + '세' }, border: { color: 'rgba(255,255,255,0.06)' } }
+    }
+  }
+});
+
+// Rank List
+const majorDiffs = [
+  { name: 'SW Engineering', val: 0.1024, color: C.blue },
+  { name: 'Biology', val: 0.0932, color: C.teal },
+  { name: 'ChatGPT-4o', val: 0.0921, color: C.pink },
+  { name: 'Business Adm', val: 0.0909, color: C.amber },
+  { name: 'Modern History', val: 0.0810, color: C.purple },
+  { name: 'Data Science', val: 0.0839, color: C.gray },
+].sort((a, b) => b.val - a.val);
+
+const rankList = document.getElementById('majorRankList');
+const max = majorDiffs[0].val;
+majorDiffs.forEach((item, i) => {
+  const pct = (item.val / max * 100).toFixed(0);
+  const li = document.createElement('li');
+  li.className = 'rank-item';
+  li.innerHTML = `
+    <span class="rank-num">#${i+1}</span>
+    <span class="rank-label">${item.name}</span>
+    <div class="rank-bar-wrap"><div class="rank-bar" style="width:${pct}%; background:${item.color};"></div></div>
+    <span class="rank-value">+${item.val.toFixed(4)}</span>
+  `;
+  rankList.appendChild(li);
+});
+</script>
+</body>
+</html>
